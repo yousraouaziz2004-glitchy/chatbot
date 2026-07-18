@@ -1,0 +1,320 @@
+/* ===========================
+   STYLE GENERAL
+=========================== */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    background:#edf2f7;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+/* ===========================
+   CONTENEUR
+=========================== */
+
+.chat-container{
+    width:420px;
+    height:90vh;
+    background:#ffffff;
+    border-radius:25px;
+    overflow:hidden;
+    box-shadow:0 10px 35px rgba(0,0,0,.15);
+    display:flex;
+    flex-direction:column;
+}
+
+/* ===========================
+   HEADER
+=========================== */
+
+.header{
+    background:#0F4C3A;
+    color:white;
+    padding:18px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.header-left{
+    display:flex;
+    align-items:center;
+}
+
+.logo{
+    width:55px;
+    height:55px;
+    border-radius:50%;
+    object-fit:cover;
+    margin-right:15px;
+    border:2px solid white;
+}
+
+.header h2{
+    font-size:20px;
+}
+
+.header p{
+    font-size:13px;
+    margin-top:5px;
+}
+
+.online{
+    width:10px;
+    height:10px;
+    background:#28d146;
+    border-radius:50%;
+    display:inline-block;
+    margin-right:5px;
+}
+
+.menu-btn{
+    background:none;
+    border:none;
+    color:white;
+    font-size:22px;
+    cursor:pointer;
+}
+
+/* ===========================
+   CHAT
+=========================== */
+
+.chat-box{
+    flex:1;
+    padding:20px;
+    overflow-y:auto;
+    background:#f5f7fa;
+}
+
+/* Scroll */
+
+.chat-box::-webkit-scrollbar{
+    width:6px;
+}
+
+.chat-box::-webkit-scrollbar-thumb{
+    background:#bdbdbd;
+    border-radius:10px;
+}
+
+/* ===========================
+   BOT
+=========================== */
+
+.bot-message{
+    display:flex;
+    align-items:flex-start;
+    margin-bottom:18px;
+}
+
+.avatar{
+    width:42px;
+    height:42px;
+    background:#0F4C3A;
+    color:white;
+    border-radius:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    margin-right:10px;
+    font-size:20px;
+}
+
+.bubble{
+    background:white;
+    padding:15px;
+    border-radius:18px;
+    max-width:260px;
+    box-shadow:0 3px 8px rgba(0,0,0,.08);
+    line-height:1.5;
+}
+
+.time{
+    display:block;
+    margin-top:8px;
+    font-size:11px;
+    color:gray;
+    text-align:right;
+}
+
+/* ===========================
+   USER
+=========================== */
+
+.user-message{
+    display:flex;
+    justify-content:flex-end;
+    margin-bottom:15px;
+}
+
+.user-message .bubble{
+    background:#0F4C3A;
+    color:white;
+}
+
+/* ===========================
+   CARTES
+=========================== */
+/* Menu popup caché par défaut */
+.quick-buttons{
+    display:none;
+    position:absolute;
+    bottom:85px;
+    left:15px;
+    right:15px;
+    background:white;
+    border-radius:18px;
+    box-shadow:0 8px 25px rgba(0,0,0,.18);
+    padding:15px;
+    gap:10px;
+    overflow-x:auto;
+    z-index:10;
+}
+
+.quick-buttons.active{
+    display:flex;
+}
+
+.chat-container{
+    position:relative;
+}
+.quick-buttons{
+    display:flex;
+    gap:12px;
+    overflow-x:auto;
+    padding:15px;
+    background:white;
+}
+
+.quick-buttons::-webkit-scrollbar{
+    display:none;
+}
+
+.card{
+    min-width:95px;
+    background:white;
+    border-radius:18px;
+    text-align:center;
+    padding:15px 10px;
+    cursor:pointer;
+    transition:.3s;
+    box-shadow:0 4px 12px rgba(0,0,0,.12);
+}
+
+.card:hover{
+    transform:translateY(-5px);
+}
+
+.card h3{
+    font-size:14px;
+    margin-top:10px;
+    color:#333;
+}
+
+.icon{
+    width:55px;
+    height:55px;
+    border-radius:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    margin:auto;
+    font-size:24px;
+}
+
+/* Couleurs */
+
+.blue{
+    background:#E8F1FF;
+    color:#2D6CDF;
+}
+
+.red{
+    background:#FFECEC;
+    color:#E53935;
+}
+
+.green{
+    background:#E8FFF1;
+    color:#18A957;
+}
+
+.purple{
+    background:#F2E9FF;
+    color:#7B2FF7;
+}
+
+.orange{
+    background:#FFF1E8;
+    color:#F57C00;
+}
+
+/* ===========================
+   BARRE DE SAISIE
+=========================== */
+
+.chat-input{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:15px;
+    background:white;
+    border-top:1px solid #ddd;
+}
+
+.chat-input input{
+    flex:1;
+    border:none;
+    background:#f2f4f7;
+    border-radius:30px;
+    padding:13px 18px;
+    font-size:15px;
+    outline:none;
+}
+
+.plus-btn,
+.mic-btn,
+.send-btn{
+    width:45px;
+    height:45px;
+    border:none;
+    border-radius:50%;
+    cursor:pointer;
+    font-size:18px;
+}
+
+.plus-btn{
+    background:#eeeeee;
+}
+
+.mic-btn{
+    background:#eeeeee;
+}
+
+.send-btn{
+    background:#0F4C3A;
+    color:white;
+}
+
+.send-btn:hover{
+    background:#14634b;
+}
+
+/* ===========================
+   RESPONSIVE
+=========================== */
+
+@media(max-width:500px){
+
+
+}

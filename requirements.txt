@@ -1,0 +1,6 @@
+Flask
+python-dotenv
+mistralai
+pandas
+openpyxl
+gunicorn

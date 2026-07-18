@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHU Mohammed VI — Assistant</title>
+
+<!-- ===== PWA : installation comme une application ===== -->
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<meta name="theme-color" content="#0B4F8A">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CHU Assistant">
+<meta name="mobile-web-app-capable" content="yes">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#EFF4F1;
+    --surface:#FFFFFF;
+    --primary:#072d75;
+    --primary-mid:#0886ee;
+    --primary-soft:#DCEAE5;
+    --urgent:#C6432E;
+    --urgent-soft:#F7E4DF;
+    --gold:#B9915B;
+    --ink:#072d75;
+    --ink-soft:#0886ee;
+    --line:#DCE4E0;
+    --header-grad-1:#0B4F8A;
+    --header-grad-2:#1C86C4;
+    --header-accent:#F2B84B;
+    --pulse-color:#E63946;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--canvas);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(31,111,92,0.06), transparent 45%),
+      radial-gradient(circle at 85% 90%, rgba(185,145,91,0.08), transparent 40%);
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px;
+  }
+  
+  /* ===== Widget shell ===== */
+  .widget{
+    width:400px;
+    max-width:100%;
+    background:var(--surface);
+    border-radius:24px;
+    box-shadow:0 30px 60px -20px rgba(14,59,52,0.35), 0 0 0 1px rgba(14,59,52,0.05);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    height:680px;
+  }
+   
+  /* ===== Header ===== */
+  .header{
+    background:linear-gradient(135deg, var(--header-grad-1) 0%, var(--header-grad-2) 100%);
+    padding:22px 22px 18px;
+    color:#fff;
+    position:relative;
+  }
+  .header-top{ display:flex; align-items:center; gap:12px; }
+  .crest{
+    width:42px;height:42px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.25);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .crest svg{width:22px;height:22px;stroke:#fff;}
+  .header-text{flex:1;min-width:0;}
+  .header-eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--header-accent);
+    margin:0 0 2px;
+  }
+  .header-title{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:500;
+    margin:0;
+    line-height:1.15;
+  }
+  .header-actions{display:flex;gap:8px;align-items:center;}
+  .icon-btn{
+    width:30px;height:30px;border-radius:9px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .icon-btn svg{width:15px;height:15px;stroke:#fff;}
+
+  .lang-select{
+    -webkit-appearance:none;
+    appearance:none;
+    height:30px;
+    padding:0 22px 0 10px;
+    border-radius:9px;
+    background:rgba(255,255,255,0.08) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>') no-repeat right 6px center/12px;
+    border:1px solid rgba(255,255,255,0.15);
+    color:#fff;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.04em;
+    cursor:pointer;
+  }
+  .lang-select option{ color:var(--ink); background:#fff; }
+   
+  /* ===== RTL (arabe) ===== */
+  html[dir="rtl"] .msg.bot{ border-radius:16px 4px 16px 16px; }
+  html[dir="rtl"] .msg.user{ border-radius:4px 16px 16px 16px; }
+  html[dir="rtl"] .lang-select{
+    padding:0 10px 0 22px;
+    background-position:left 6px center;
+  }
+
+  .pulse-row{ margin-top:14px; display:flex; align-items:center; gap:8px; }
+  .pulse-line{flex:1;height:20px;}
+  .pulse-line path{
+    fill:none;
+    stroke:var(--pulse-color);
+    stroke-width:1.6;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    stroke-dasharray:140;
+    stroke-dashoffset:140;
+    animation:draw 2.6s ease-in-out infinite;
+    opacity:.9;
+  }
+  @keyframes draw{
+    0%{stroke-dashoffset:140;}
+    45%{stroke-dashoffset:0;}
+    100%{stroke-dashoffset:-140;}
+  }
+  .status-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:.06em;
+    color:rgba(255,255,255,0.75);
+    white-space:nowrap;
+  }
+  .status-label b{color:#8FE3C4;font-weight:500;}
+
+  /* ===== Messages ===== */
+  .messages{
+    flex:1;
+    overflow-y:auto;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    background:var(--canvas);
+  }
+  .messages::-webkit-scrollbar{width:5px;}
+  .messages::-webkit-scrollbar-thumb{background:#C7D4CE;border-radius:10px;}
+
+  .msg{
+    max-width:82%;
+    padding:11px 14px;
+    font-size:14.5px;
+    line-height:1.5;
+  }
+  .msg-time{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--ink-soft);
+    margin-top:5px;
+    opacity:.7;
+  }
+  .msg.bot{
+    align-self:flex-start;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:4px 16px 16px 16px;
+    color:var(--ink);
+  }
+  .msg.user{
+    align-self:flex-end;
+    background:var(--primary);
+    color:#fff;
+    border-radius:16px 4px 16px 16px;
+  }
+  .msg.user .msg-time{color:rgba(255,255,255,0.65);}
+
+  .typing{
+    align-self:flex-start;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:4px 16px 16px 16px;
+    padding:10px 14px;
+  }
+  .typing svg{width:34px;height:14px;stroke:var(--primary-mid);}
+  .typing svg path{
+    fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:70;stroke-dashoffset:70;
+    animation:draw2 1.4s ease-in-out infinite;
+  }
+  @keyframes draw2{0%{stroke-dashoffset:70;}50%{stroke-dashoffset:0;}100%{stroke-dashoffset:-70;}}
+  .typing-label{font-size:12px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+
+  /* ===== Quick actions ===== */
+  .quick-wrap{ padding:4px 20px 16px; background:var(--canvas); }
+  .quick-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 10px;
+  }
+  .quick-scroll{
+    display:flex;
+    gap:10px;
+    overflow-x:auto;
+    padding-bottom:4px;
+    scrollbar-width:none;
+  }
+  .quick-scroll::-webkit-scrollbar{display:none;}
+  .quick-card{
+    flex:0 0 auto;
+    width:104px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px 10px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, transform .15s;
+  }
+  .quick-card:hover{border-color:var(--primary-mid);transform:translateY(-2px);}
+  .quick-card.urgent{border-color:var(--urgent-soft);background:var(--urgent-soft);}
+  .quick-icon{
+    width:34px;height:34px;
+    margin:0 auto 8px;
+    border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--primary-soft);
+  }
+  .quick-card.urgent .quick-icon{background:#F3D1C7;}
+  .quick-icon svg{width:17px;height:17px;stroke:var(--primary);}
+  .quick-card.urgent .quick-icon svg{stroke:var(--urgent);}
+  .quick-name{ font-size:12px; font-weight:600; color:var(--ink); }
+
+  /* ===== Input ===== */
+  .input-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:14px 16px;
+    background:var(--surface);
+    border-top:1px solid var(--line);
+  }
+  .plus-btn{
+    width:34px;height:34px;flex-shrink:0;
+    border-radius:50%;
+    background:var(--canvas);
+    border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    position:relative;
+    transition:transform .15s;
+  }
+  .plus-btn.open{transform:rotate(45deg);background:var(--primary);border-color:var(--primary);}
+  .plus-btn.open svg{stroke:#fff;}
+  .plus-btn svg{width:15px;height:15px;stroke:var(--ink);}
+
+  .plus-wrap{position:relative;}
+  .plus-menu{
+    position:absolute;
+    bottom:44px;
+    left:0;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    box-shadow:0 16px 34px -12px rgba(14,59,52,0.28);
+    padding:8px;
+    display:none;
+    flex-direction:column;
+    gap:2px;
+    width:220px;
+    z-index:20;
+  }
+  .plus-menu.open{display:flex;}
+  .plus-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 10px;
+    border-radius:10px;
+    cursor:pointer;
+    background:none;
+    border:none;
+    text-align:left;
+    font-family:'Inter',sans-serif;
+  }
+  .plus-item:hover{background:var(--canvas);}
+  .plus-item-icon{
+    width:30px;height:30px;flex-shrink:0;
+    border-radius:9px;
+    background:var(--primary-soft);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .plus-item.urgent .plus-item-icon{background:var(--urgent-soft);}
+  .plus-item-icon svg{width:15px;height:15px;stroke:var(--primary);}
+  .plus-item.urgent .plus-item-icon svg{stroke:var(--urgent);}
+  .plus-item-label{font-size:13px;font-weight:600;color:var(--ink);}
+  .text-input{
+    flex:1;
+    border:none;
+    outline:none;
+    background:transparent;
+    font-family:'Inter',sans-serif;
+    font-size:14.5px;
+    color:var(--ink);
+  }
+  .text-input::placeholder{color:var(--ink-soft);}
+  .send-btn, .mic-btn{
+    width:36px;height:36px;flex-shrink:0;
+    border-radius:50%;
+    border:none;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .send-btn{background:var(--primary);}
+  .send-btn:disabled{opacity:.5;cursor:default;}
+  .send-btn svg{width:16px;height:16px;stroke:#fff;}
+  .mic-btn{background:var(--canvas);border:1px solid var(--line);}
+  .mic-btn svg{width:15px;height:15px;stroke:var(--ink);}
+
+  .footnote{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:9.5px;
+    color:var(--ink-soft);
+    padding:9px 0 13px;
+    background:var(--surface);
+    letter-spacing:.03em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .pulse-line path, .typing svg path{animation:none;stroke-dashoffset:0;}
+  }
+
+  /* ===== Splash screen ===== */
+  #splash{
+    position:fixed;
+    inset:0;
+    background:linear-gradient(160deg, var(--header-grad-1) 0%, #0A3A66 100%);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    z-index:200;
+    transition:opacity .6s ease;
+  }
+  #splash.hide{ opacity:0; pointer-events:none; }
+
+  #splash .splash-glow{
+    position:absolute;
+    width:280px;height:280px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,0.14) 0%, transparent 70%);
+    opacity:0;
+    animation:splashFade 1.1s ease forwards 0s;
+  }
+
+  #splash .crest{
+    width:76px;height:76px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.3);
+    box-shadow:0 8px 28px -8px rgba(0,0,0,0.4);
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;
+    transform:translateY(8px) scale(0.94);
+    animation:splashFade .8s cubic-bezier(.2,.8,.2,1) forwards .1s;
+    position:relative;
+  }
+  #splash .crest svg{width:36px;height:36px;}
+
+  #splash .brand-name{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    font-weight:500;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:rgba(255,255,255,0.55);
+    margin-top:26px;
+    opacity:0;
+    animation:splashFade .7s ease forwards .28s;
+  }
+
+  #splash h2{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:23px;
+    color:#fff;
+    margin:6px 0 0;
+    text-align:center;
+    letter-spacing:.01em;
+    opacity:0;
+    animation:splashFade .8s ease forwards .4s;
+  }
+
+  #splash .splash-sub{
+    font-family:'Inter', sans-serif;
+    font-size:12.5px;
+    font-weight:500;
+    color:var(--header-accent);
+    margin-top:9px;
+    opacity:0;
+    animation:splashFade .7s ease forwards .58s;
+  }
+
+  #splash .progress-track{
+    margin-top:40px;
+    width:132px;
+    height:2px;
+    background:rgba(255,255,255,0.18);
+    border-radius:2px;
+    overflow:hidden;
+    opacity:0;
+    animation:splashFade .5s ease forwards .7s;
+  }
+  #splash .progress-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--header-accent), #fff);
+    animation:splashFill 1.4s ease forwards .8s;
+  }
+
+  #splash .splash-footer{
+    position:absolute;
+    bottom:38px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:9.5px;
+    letter-spacing:.12em;
+    color:rgba(255,255,255,0.4);
+    opacity:0;
+    animation:splashFade .6s ease forwards .9s;
+  }
+
+  @keyframes splashFade{ to{ opacity:1; transform:translateY(0) scale(1); } }
+  @keyframes splashFill{ to{ width:100%; } }
+
+  @media (prefers-reduced-motion: reduce){
+    #splash .splash-glow, #splash .crest, #splash .brand-name, #splash h2,
+    #splash .splash-sub, #splash .progress-track, #splash .progress-fill,
+    #splash .splash-footer{animation:none;opacity:1;width:100%;transform:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Écran de démarrage ===== -->
+<div id="splash">
+  <div class="splash-glow"></div>
+  <div class="crest">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6">
+      <path d="M12 21s-7-4.35-9.5-8.8C.6 8.4 2.3 4.8 5.9 4.2c2-.33 3.7.6 4.6 2.1.9-1.5 2.6-2.43 4.6-2.1 3.6.6 5.3 4.2 3.4 8-2.5 4.45-9.5 8.8-9.5 8.8z"/>
+      <path d="M6.5 12H9l1.3-2.6L13 15l1.2-3H17.5" stroke="var(--pulse-color)"/>
+    </svg>
+  </div>
+  <p class="brand-name">CHU Mohammed VI</p>
+  <h2 data-i18n="eyebrow">Assistant hospitalier</h2>
+  <div class="splash-sub">Marrakech</div>
+  <div class="progress-track"><div class="progress-fill"></div></div>
+  <p class="splash-footer">PLATEFORME OFFICIELLE</p>
+</div>
+
+<div class="widget">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="crest">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M12 21s-7-4.35-9.5-8.8C.6 8.4 2.3 4.8 5.9 4.2c2-.33 3.7.6 4.6 2.1.9-1.5 2.6-2.43 4.6-2.1 3.6.6 5.3 4.2 3.4 8-2.5 4.45-9.5 8.8-9.5 8.8z"/><path d="M8 12h2.2l1.3-2.6L13 15l1.5-3H16"/></svg>
+      </div>
+      <div class="header-text">
+        <p class="header-eyebrow" data-i18n="eyebrow">Assistant hospitalier</p>
+        <h1 class="header-title" data-i18n="title">CHU Mohammed VI — Marrakech</h1>
+      </div>
+      <div class="header-actions">
+        <select class="lang-select" id="lang-select">
+          <option value="fr">FR</option>
+          <option value="ar">AR</option>
+          <option value="dar">DAR</option>
+          <option value="en">EN</option>
+        </select>
+      </div>
+    </div>
+    <div class="pulse-row">
+      <svg class="pulse-line" viewBox="0 0 200 20" preserveAspectRatio="none">
+        <path d="M0 10 L60 10 L70 2 L80 18 L90 10 L200 10"/>
+      </svg>
+      <span class="status-label"><b>●</b> <span data-i18n="status">En ligne — réponse immédiate</span></span>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="messages" id="messages">
+    <div class="msg bot">
+      <span data-i18n="welcome">Bonjour et bienvenue au CHU Mohammed VI de Marrakech. Je suis votre assistant virtuel. Comment puis-je vous aider aujourd'hui ?</span>
+      <span class="msg-time">--:--</span>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="quick-wrap">
+    <p class="quick-label" data-i18n="quickLabel">Accès rapide</p>
+    <div class="quick-scroll">
+      <div class="quick-card" data-msg-key="msg_rdv" data-message="Je voudrais prendre un rendez-vous">
+        <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+        <div class="quick-name" data-i18n="quick_rdv">Rendez-vous</div>
+      </div>
+      <div class="quick-card urgent" data-msg-key="msg_urgence" data-message="J'ai une urgence">
+        <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></div>
+        <div class="quick-name" data-i18n="quick_urgence">Urgences</div>
+      </div>
+      <div class="quick-card" data-msg-key="msg_hopitaux" data-message="Quels sont les hôpitaux du CHU ?">
+        <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg></div>
+        <div class="quick-name" data-i18n="quick_hopitaux">Hôpitaux</div>
+      </div>
+      <div class="quick-card" data-msg-key="msg_contact" data-message="Je voudrais vos coordonnées de contact">
+        <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M3 5c0-1.1.9-2 2-2h2l2 5-2 1a12 12 0 006 6l1-2 5 2v2c0 1.1-.9 2-2 2C9.7 21 3 14.3 3 5z"/></svg></div>
+        <div class="quick-name" data-i18n="quick_contact">Contact</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-row">
+    <div class="plus-wrap">
+      <div class="plus-btn" id="plus-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+      <div class="plus-menu" id="plus-menu">
+        <button type="button" class="plus-item" data-action="document">
+          <span class="plus-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/></svg></span>
+          <span class="plus-item-label" data-i18n="plus_document">Joindre un document</span>
+        </button>
+        <button type="button" class="plus-item" data-action="photo">
+          <span class="plus-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M8 5l1.5-2h5L16 5"/></svg></span>
+          <span class="plus-item-label" data-i18n="plus_photo">Envoyer une photo</span>
+        </button>
+        <button type="button" class="plus-item" data-action="location">
+          <span class="plus-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 21s7-6.4 7-11.5A7 7 0 105 9.5C5 14.6 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg></span>
+          <span class="plus-item-label" data-i18n="plus_location">Partager ma position</span>
+        </button>
+        <button type="button" class="plus-item urgent" data-action="urgence">
+          <span class="plus-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></span>
+          <span class="plus-item-label" data-i18n="plus_urgence">Appel d'urgence</span>
+        </button>
+        <button type="button" class="plus-item" data-action="agent">
+          <span class="plus-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c0-3.9 3.6-7 8-7s8 3.1 8 7"/></svg></span>
+          <span class="plus-item-label" data-i18n="plus_agent">Parler à un agent</span>
+        </button>
+      </div>
+    </div>
+    <input class="text-input" id="text-input" type="text" data-i18n-placeholder="placeholder" placeholder="Poser une question…" autocomplete="off">
+    <div class="mic-btn" onclick="startVoice()"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 19v3"/></svg></div>
+    <button class="send-btn" id="send-btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+  </div>
+  <input type="file" id="file-document" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" hidden>
+  <input type="file" id="file-photo" accept="image/*" capture="environment" hidden>
+  <p class="footnote" data-i18n="footnote">Les informations fournies ne remplacent pas un avis médical.</p>
+
+</div>
+
+<script>
+  // Fait disparaître l'écran de démarrage une fois la page chargée
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('splash').classList.add('hide');
+    }, 1800);
+  });
+</script>
+
+<script>
+  /* ============ Traductions ============ */
+  const TRANSLATIONS = {
+    fr: {
+      eyebrow: "Assistant hospitalier",
+      title: "CHU Mohammed VI — Marrakech",
+      status: "En ligne — réponse immédiate",
+      welcome: "Bonjour et bienvenue au CHU Mohammed VI de Marrakech. Je suis votre assistant virtuel. Comment puis-je vous aider aujourd'hui ?",
+      quickLabel: "Accès rapide",
+      quick_rdv: "Rendez-vous",
+      quick_urgence: "Urgences",
+      quick_hopitaux: "Hôpitaux",
+      quick_contact: "Contact",
+      msg_rdv: "Je voudrais prendre un rendez-vous",
+      msg_urgence: "J'ai une urgence",
+      msg_hopitaux: "Quels sont les hôpitaux du CHU ?",
+      msg_contact: "Je voudrais vos coordonnées de contact",
+      plus_document: "Joindre un document",
+      plus_photo: "Envoyer une photo",
+      plus_location: "Partager ma position",
+      plus_urgence: "Appel d'urgence",
+      plus_agent: "Parler à un agent",
+      placeholder: "Poser une question…",
+      footnote: "Les informations fournies ne remplacent pas un avis médical."
+    },
+    ar: {
+      eyebrow: "المساعد الاستشفائي",
+      title: "المركز الاستشفائي محمد السادس — مراكش",
+      status: "متصل — رد فوري",
+      welcome: "مرحبا، أنا المساعد الافتراضي للمركز الاستشفائي محمد السادس. كيف يمكنني مساعدتك اليوم؟",
+      quickLabel: "وصول سريع",
+      quick_rdv: "موعد",
+      quick_urgence: "الاستعجالات",
+      quick_hopitaux: "المستشفيات",
+      quick_contact: "اتصل بنا",
+      msg_rdv: "أريد أخذ موعد",
+      msg_urgence: "لدي حالة استعجالية",
+      msg_hopitaux: "ما هي مستشفيات المركز الاستشفائي؟",
+      msg_contact: "أريد معلومات الاتصال",
+      plus_document: "إرفاق وثيقة",
+      plus_photo: "إرسال صورة",
+      plus_location: "مشاركة موقعي",
+      plus_urgence: "اتصال استعجالي",
+      plus_agent: "التحدث مع موظف",
+      placeholder: "اطرح سؤالاً…",
+      footnote: "المعلومات المقدمة لا تغني عن استشارة طبية."
+    },
+    dar: {
+      eyebrow: "L'assistant dyal sbitar",
+      title: "CHU Mohammed VI — Marrakech",
+      status: "Online — jwab dghya",
+      welcome: "Ahlan, ana l'assistant dyal CHU Mohammed VI. Ash n9der n3awnek bih lyoum?",
+      quickLabel: "Wsoul sri3",
+      quick_rdv: "Rendez-vous",
+      quick_urgence: "Listi3jal",
+      quick_hopitaux: "Sbitarat",
+      quick_contact: "Contact",
+      msg_rdv: "Bghit naxod rendez-vous",
+      msg_urgence: "3andi hala d'isti3jal",
+      msg_hopitaux: "Chnou houma sbitarat dyal CHU?",
+      msg_contact: "Bghit les coordonnées dyalkom",
+      plus_document: "Zid document",
+      plus_photo: "Sifet tswira",
+      plus_location: "Partagi l position dyali",
+      plus_urgence: "Ttsal isti3jali",
+      plus_agent: "Hdar m3a khadem",
+      placeholder: "Kteb su'al dyalek…",
+      footnote: "L ma3loumat li kaynin ma ywali9ch avis tbib."
+    },
+    en: {
+      eyebrow: "Hospital Assistant",
+      title: "CHU Mohammed VI — Marrakech",
+      status: "Online — instant reply",
+      welcome: "Hello, I'm the virtual assistant of CHU Mohammed VI. How can I help you today?",
+      quickLabel: "Quick access",
+      quick_rdv: "Appointment",
+      quick_urgence: "Emergencies",
+      quick_hopitaux: "Hospitals",
+      quick_contact: "Contact",
+      msg_rdv: "I'd like to book an appointment",
+      msg_urgence: "I have an emergency",
+      msg_hopitaux: "What hospitals belong to the CHU?",
+      msg_contact: "I'd like your contact details",
+      plus_document: "Attach a document",
+      plus_photo: "Send a photo",
+      plus_location: "Share my location",
+      plus_urgence: "Emergency call",
+      plus_agent: "Talk to an agent",
+      placeholder: "Ask a question…",
+      footnote: "This information does not replace medical advice."
+    }
+  };
+
+  const RTL_LANGS = ['ar']; // seul l'arabe classique passe en RTL ; le darija reste en latin (LTR)
+
+  function applyLanguage(lang) {
+    const dict = TRANSLATIONS[lang] || TRANSLATIONS.fr;
+
+    // Texte simple
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) el.textContent = dict[key];
+    });
+
+    // Placeholder du champ texte
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      if (dict[key]) el.setAttribute('placeholder', dict[key]);
+    });
+
+    // Message envoyé au clic sur les cartes d'accès rapide
+    document.querySelectorAll('[data-msg-key]').forEach(el => {
+      const key = el.getAttribute('data-msg-key');
+      if (dict[key]) el.setAttribute('data-message', dict[key]);
+    });
+
+    // Sens de lecture : RTL seulement pour l'arabe classique
+    const isRTL = RTL_LANGS.includes(lang);
+    document.documentElement.setAttribute('lang', lang);
+    document.documentElement.setAttribute('dir', isRTL ? 'rtl' : 'ltr');
+
+    localStorage.setItem('chu_lang', lang);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const select = document.getElementById('lang-select');
+    const saved = localStorage.getItem('chu_lang') || 'fr';
+    select.value = saved;
+    applyLanguage(saved);
+
+    select.addEventListener('change', (e) => applyLanguage(e.target.value));
+  });
+</script>
+
+<script>
+  // Enregistre le service worker pour permettre l'installation de l'app
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch((err) => {
+        console.warn("Service worker non enregistré :", err);
+      });
+    });
+  }
+</script>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
